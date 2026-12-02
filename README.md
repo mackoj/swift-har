@@ -27,7 +27,7 @@ targets: [
 ]
 ```
 
-Requires Swift 6.0+. Platforms: Linux, macOS 13+, iOS 16+, tvOS 16+, watchOS 9+, visionOS 1+.
+Requires Swift 6.2+. Platforms: Linux, macOS 13+, iOS 16+, tvOS 16+, watchOS 9+, visionOS 1+.
 
 | Product            | Depends on                                         | Purpose                                                    |
 |--------------------|----------------------------------------------------|------------------------------------------------------------|

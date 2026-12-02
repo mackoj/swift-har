@@ -18,37 +18,30 @@ extension [HAR.Header] {
 extension StringProtocol {
     /// `lowercased() == other.lowercased()`, without allocating when both are ASCII, as header and
     /// attribute names are.
+    ///
+    /// Walks the two UTF-8 views with their iterators rather than through
+    /// `withContiguousStorageIfAvailable`, so no unsafe buffer is needed (SE-0458).
     func isCaseInsensitivelyEqual(to other: some StringProtocol) -> Bool {
-        let ascii = utf8.withContiguousStorageIfAvailable { lhs in
-            other.utf8.withContiguousStorageIfAvailable { rhs in asciiCaseInsensitiveEquality(lhs, rhs) }
+        func folded(_ byte: UInt8) -> UInt8 {
+            (UInt8(ascii: "A")...UInt8(ascii: "Z")).contains(byte) ? byte | 0x20 : byte
         }
-        if case let result??? = ascii { return result }
-        // Unicode lowercasing maps a few non-ASCII characters to ASCII letters (U+212A KELVIN SIGN is
-        // `k`), so anything but ASCII is compared as `lowercased()` does.
-        return lowercased() == other.lowercased()
+        var lhs = utf8.makeIterator()
+        var rhs = other.utf8.makeIterator()
+        while true {
+            switch (lhs.next(), rhs.next()) {
+            case (nil, nil):
+                return true
+            case let (a?, b?):
+                // Unicode lowercasing maps a few non-ASCII characters to ASCII letters (U+212A KELVIN
+                // SIGN is `k`), so anything but ASCII is compared as `lowercased()` does.
+                guard a < 0x80, b < 0x80 else { return lowercased() == other.lowercased() }
+                // Lowercasing maps an ASCII character to one ASCII character, so the strings differ here.
+                guard folded(a) == folded(b) else { return false }
+            case let (extra?, nil), let (nil, extra?):
+                return extra < 0x80 ? false : lowercased() == other.lowercased()
+            }
+        }
     }
-}
-
-/// Whether two ASCII strings are equal ignoring case; `nil` when the answer depends on a non-ASCII
-/// byte.
-private func asciiCaseInsensitiveEquality(
-    _ lhs: UnsafeBufferPointer<UInt8>, _ rhs: UnsafeBufferPointer<UInt8>
-)
-    -> Bool?
-{
-    func folded(_ byte: UInt8) -> UInt8 {
-        (UInt8(ascii: "A")...UInt8(ascii: "Z")).contains(byte) ? byte | 0x20 : byte
-    }
-    for index in 0..<min(lhs.count, rhs.count) {
-        let a = lhs[index]
-        let b = rhs[index]
-        guard a < 0x80, b < 0x80 else { return nil }
-        // Lowercasing maps an ASCII character to one ASCII character, so the strings differ here.
-        guard folded(a) == folded(b) else { return false }
-    }
-    if lhs.count == rhs.count { return true }
-    let longer = lhs.count > rhs.count ? lhs : rhs
-    return longer[min(lhs.count, rhs.count)] < 0x80 ? false : nil
 }
 
 extension StringProtocol where SubSequence == Substring {
@@ -94,17 +87,23 @@ func percentDecoded<S: StringProtocol>(_ string: S, plusAsSpace: Bool = false) -
 /// `String(validating:as:)` would do, but it needs macOS 15 / iOS 18: decoding replaces invalid
 /// sequences with U+FFFD, so the bytes are valid exactly when they survive the round trip.
 func utf8String<Bytes: Collection<UInt8>>(_ bytes: Bytes) -> String? {
-    if let string = bytes.withContiguousStorageIfAvailable(utf8String(buffer:)) { return string }
+    // Safety: `utf8String(buffer:)` only reads the buffer inside the closure and does not escape it.
+    if let string = unsafe bytes.withContiguousStorageIfAvailable(utf8String(buffer:)) { return string }
     let string = String(decoding: bytes, as: UTF8.self)
     return string.utf8.elementsEqual(bytes) ? string : nil
 }
 
 /// `utf8String(_:)` on contiguous bytes, where both passes run over buffers instead of a generic
-/// iterator.
+/// iterator (`Data`'s iterator was a quarter of the time to build an entry, see docs/performance.md).
+///
+/// The buffer stays unsafe (SE-0458) because `Span` over `Data` and `String.UTF8View` needs macOS 26 /
+/// iOS 26, above this package's deployment targets. Safety: `buffer` is valid for the duration of the
+/// call, which only reads it, within its `count`, and keeps no reference to it.
 private func utf8String(buffer: UnsafeBufferPointer<UInt8>) -> String? {
-    let string = String(decoding: buffer, as: UTF8.self)
+    let string = unsafe String(decoding: buffer, as: UTF8.self)
     let isValid =
-        string.utf8.withContiguousStorageIfAvailable { $0.elementsEqual(buffer) } ?? string.utf8.elementsEqual(buffer)
+        unsafe string.utf8.withContiguousStorageIfAvailable { unsafe $0.elementsEqual(buffer) }
+        ?? string.utf8.elementsEqual(unsafe buffer)
     return isValid ? string : nil
 }
 

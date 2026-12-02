@@ -1,4 +1,4 @@
-// swift-tools-version: 6.0
+// swift-tools-version: 6.2
 import PackageDescription
 
 let package = Package(
@@ -19,19 +19,35 @@ let package = Package(
         .library(name: "HARKitURLSession", targets: ["HARKitURLSession"]),
     ],
     targets: [
-        .target(name: "HARKit"),
+        .target(name: "HARKit", swiftSettings: strictSettings),
         .target(
             name: "HARKitURLSession",
-            dependencies: ["HARKit"]
+            dependencies: ["HARKit"],
+            swiftSettings: strictSettings
         ),
         .testTarget(
             name: "HARKitTests",
-            dependencies: ["HARKit"]
+            dependencies: ["HARKit"],
+            swiftSettings: strictSettings
         ),
         .testTarget(
             name: "HARKitURLSessionTests",
-            dependencies: ["HARKit", "HARKitURLSession"]
+            dependencies: ["HARKit", "HARKitURLSession"],
+            swiftSettings: strictSettings
         ),
     ],
     swiftLanguageModes: [.v6]
 )
+
+// Applied to every first-party target. `.strictMemorySafety()` (SE-0458) and `.treatAllWarnings(as:)` (SE-0480)
+// need tools 6.2; `ExistentialAny` (SE-0335), `InternalImportsByDefault` (SE-0409) and `MemberImportVisibility`
+// (SE-0444) are not yet on by default in the Swift 6 language mode.
+var strictSettings: [SwiftSetting] {
+    [
+        .strictMemorySafety(),
+        .enableUpcomingFeature("ExistentialAny"),
+        .enableUpcomingFeature("InternalImportsByDefault"),
+        .enableUpcomingFeature("MemberImportVisibility"),
+        .treatAllWarnings(as: .error),
+    ]
+}

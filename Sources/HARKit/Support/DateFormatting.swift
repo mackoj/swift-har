@@ -34,30 +34,41 @@ enum ISO8601 {
         let secondOfDay = whole - days * 86_400
         let (year, month, day) = civilDate(daysSince1970: days)
         guard fastYears.contains(year) else { return nil }
-        return String(unsafeUninitializedCapacity: 24) { buffer in
+        // Safety (SE-0458): every offset `fill` writes is a constant in 0..<24, the capacity asked for,
+        // and it initializes all 24 bytes before returning 24. Writing them through a safe container
+        // would cost an allocation per date, and `OutputSpan` needs a newer standard library than the
+        // deployment targets.
+        func fill(_ buffer: UnsafeMutableBufferPointer<UInt8>) -> Int {
             func put(_ value: Int, digits: Int, at offset: Int) {
                 var value = value
                 for index in stride(from: offset + digits - 1, through: offset, by: -1) {
-                    buffer[index] = UInt8(ascii: "0") + UInt8(value % 10)
+                    unsafe buffer[index] = UInt8(ascii: "0") + UInt8(value % 10)
                     value /= 10
                 }
             }
             put(year, digits: 4, at: 0)
-            buffer[4] = UInt8(ascii: "-")
+            unsafe buffer[4] = UInt8(ascii: "-")
             put(month, digits: 2, at: 5)
-            buffer[7] = UInt8(ascii: "-")
+            unsafe buffer[7] = UInt8(ascii: "-")
             put(day, digits: 2, at: 8)
-            buffer[10] = UInt8(ascii: "T")
+            unsafe buffer[10] = UInt8(ascii: "T")
             put(secondOfDay / 3_600, digits: 2, at: 11)
-            buffer[13] = UInt8(ascii: ":")
+            unsafe buffer[13] = UInt8(ascii: ":")
             put(secondOfDay / 60 % 60, digits: 2, at: 14)
-            buffer[16] = UInt8(ascii: ":")
+            unsafe buffer[16] = UInt8(ascii: ":")
             put(secondOfDay % 60, digits: 2, at: 17)
-            buffer[19] = UInt8(ascii: ".")
+            unsafe buffer[19] = UInt8(ascii: ".")
             put(milliseconds, digits: 3, at: 20)
-            buffer[23] = UInt8(ascii: "Z")
+            unsafe buffer[23] = UInt8(ascii: "Z")
             return 24
         }
+        // Swift 6.2 and 6.3 require `unsafe` on this call, and Swift 6.4 rejects it as unnecessary (a
+        // warning, so an error here), so the marker depends on the compiler.
+        #if compiler(>=6.4)
+        return String(unsafeUninitializedCapacity: 24, initializingUTF8With: fill)
+        #else
+        return unsafe String(unsafeUninitializedCapacity: 24, initializingUTF8With: fill)
+        #endif
     }
 
     /// Parses `2009-04-16T12:07:23Z`, the shape HAR writers use once fractional seconds are removed,

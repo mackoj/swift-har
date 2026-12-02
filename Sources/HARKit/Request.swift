@@ -1,7 +1,7 @@
 #if canImport(FoundationEssentials)
-import FoundationEssentials
+public import FoundationEssentials
 #else
-import Foundation
+public import Foundation
 #endif
 
 extension HAR {
@@ -147,7 +147,7 @@ extension HAR {
         }
 
         /// Decodes `text` when present, `params` otherwise: some writers include both.
-        public init(from decoder: Decoder) throws {
+        public init(from decoder: any Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             mimeType = try container.decode(String.self, forKey: .mimeType)
             if let text = try container.decodeIfPresent(String.self, forKey: .text) {
@@ -158,7 +158,7 @@ extension HAR {
             comment = try container.decodeIfPresent(String.self, forKey: .comment)
         }
 
-        public func encode(to encoder: Encoder) throws {
+        public func encode(to encoder: any Encoder) throws {
             var container = encoder.container(keyedBy: CodingKeys.self)
             try container.encode(mimeType, forKey: .mimeType)
             switch payload {

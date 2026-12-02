@@ -1,7 +1,7 @@
 #if canImport(FoundationEssentials)
-import FoundationEssentials
+public import FoundationEssentials
 #else
-import Foundation
+public import Foundation
 #endif
 
 extension HAR {
@@ -40,7 +40,7 @@ extension HAR {
         }
 
         /// Decodes leniently: an `expires` that is `null` or not an ISO 8601 date is dropped.
-        public init(from decoder: Decoder) throws {
+        public init(from decoder: any Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             name = try container.decode(String.self, forKey: .name)
             value = try container.decode(String.self, forKey: .value)
@@ -52,7 +52,7 @@ extension HAR {
             comment = try container.decodeIfPresent(String.self, forKey: .comment)
         }
 
-        public func encode(to encoder: Encoder) throws {
+        public func encode(to encoder: any Encoder) throws {
             var container = encoder.container(keyedBy: CodingKeys.self)
             try container.encode(name, forKey: .name)
             try container.encode(value, forKey: .value)

@@ -3,8 +3,9 @@
 # `#if canImport(FoundationEssentials)` (see CONSTRAINTS.md).
 set -eu
 status=0
-for file in $(grep -rl '^import Foundation$' Sources/HARKit || true); do
-    if ! grep -B3 '^import Foundation$' "$file" | grep -q '#else'; then
+# `public import` (SE-0409, InternalImportsByDefault) counts as an import too.
+for file in $(grep -rlE '^(public )?import Foundation$' Sources/HARKit || true); do
+    if ! grep -B3 -E '^(public )?import Foundation$' "$file" | grep -q '#else'; then
         echo "$file: 'import Foundation' outside the FoundationEssentials fallback"
         status=1
     fi

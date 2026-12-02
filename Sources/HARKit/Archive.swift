@@ -1,7 +1,7 @@
 #if canImport(FoundationEssentials)
-import FoundationEssentials
+public import FoundationEssentials
 #else
-import Foundation
+public import Foundation
 #endif
 
 extension HAR {
@@ -107,7 +107,7 @@ extension HAR {
             case startedDateTime, id, title, pageTimings, comment
         }
 
-        public init(from decoder: Decoder) throws {
+        public init(from decoder: any Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             startedDateTime = try container.decodeDate(forKey: .startedDateTime)
             id = try container.decode(String.self, forKey: .id)
@@ -116,7 +116,7 @@ extension HAR {
             comment = try container.decodeIfPresent(String.self, forKey: .comment)
         }
 
-        public func encode(to encoder: Encoder) throws {
+        public func encode(to encoder: any Encoder) throws {
             var container = encoder.container(keyedBy: CodingKeys.self)
             try container.encodeDate(startedDateTime, forKey: .startedDateTime)
             try container.encode(id, forKey: .id)

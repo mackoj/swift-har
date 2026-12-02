@@ -2,6 +2,16 @@
 
 All notable changes to this package. Versions follow [Semantic Versioning](https://semver.org); before 1.0, a minor version may contain breaking changes, listed under **Breaking**.
 
+## Unreleased
+
+### Breaking
+
+- Requires Swift 6.2 or later (was 6.0). The package is built with strict memory safety (SE-0458), `ExistentialAny`, `InternalImportsByDefault`, `MemberImportVisibility` and warnings as errors. The public API is unchanged.
+
+### Changed
+
+- Header and attribute names are compared without an unsafe buffer. Checking a body for UTF-8 and writing dates still use one each, marked `unsafe` with the reason they are safe.
+
 ## 0.1.1 — 2026-11-14
 
 ### Changed

@@ -1,7 +1,7 @@
 #if canImport(FoundationEssentials)
-import FoundationEssentials
+public import FoundationEssentials
 #else
-import Foundation
+public import Foundation
 #endif
 
 extension HAR {
@@ -51,7 +51,7 @@ extension HAR {
                 comment
         }
 
-        public init(from decoder: Decoder) throws {
+        public init(from decoder: any Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             pageref = try container.decodeIfPresent(String.self, forKey: .pageref)
             startedDateTime = try container.decodeDate(forKey: .startedDateTime)
@@ -65,7 +65,7 @@ extension HAR {
             comment = try container.decodeIfPresent(String.self, forKey: .comment)
         }
 
-        public func encode(to encoder: Encoder) throws {
+        public func encode(to encoder: any Encoder) throws {
             var container = encoder.container(keyedBy: CodingKeys.self)
             try container.encodeIfPresent(pageref, forKey: .pageref)
             try container.encodeDate(startedDateTime, forKey: .startedDateTime)
@@ -108,7 +108,7 @@ extension HAR {
             case beforeRequest, afterRequest, comment
         }
 
-        public init(from decoder: Decoder) throws {
+        public init(from decoder: any Decoder) throws {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             func state(_ key: CodingKeys) throws -> State? {
                 guard container.contains(key) else { return nil }
@@ -120,7 +120,7 @@ extension HAR {
             comment = try container.decodeIfPresent(String.self, forKey: .comment)
         }
 
-        public func encode(to encoder: Encoder) throws {
+        public func encode(to encoder: any Encoder) throws {
             var container = encoder.container(keyedBy: CodingKeys.self)
             func encode(_ state: State?, forKey key: CodingKeys) throws {
                 switch state {
