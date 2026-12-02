@@ -44,10 +44,12 @@ guard arguments.count == 3 else {
 }
 let before = Dictionary(
     try medians(inFile: arguments[1]).map { ($0.name, $0.medians) }, uniquingKeysWith: { a, _ in a })
+// `String(format:)` takes C variadic arguments, so it is unsafe (SE-0458). Safety: every `format` passed here is a
+// literal in this file with exactly one floating-point conversion, matching the `Double` arguments.
 func cell(_ old: Double?, _ new: Double?, _ format: String) -> String {
     guard let new else { return "" }
-    guard let old else { return String(format: format, new) }
-    return String(format: "\(format) → \(format) (%.2fx)", old, new, new / old)
+    guard let old else { return unsafe String(format: format, new) }
+    return unsafe String(format: "\(format) → \(format) (%.2fx)", old, new, new / old)
 }
 print("| Benchmark | Wall clock p50 (µs) | CPU p50 (µs) | Mallocs p50 |")
 print("|---|---|---|---|")

@@ -17,7 +17,7 @@ enum JSON: Decodable, Hashable {
     case array([JSON])
     case object([String: JSON])
 
-    init(from decoder: Decoder) throws {
+    init(from decoder: any Decoder) throws {
         let container = try decoder.singleValueContainer()
         if container.decodeNil() {
             self = .null

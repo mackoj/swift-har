@@ -104,6 +104,18 @@ struct RequestTests {
         #expect(request.cookies == [HAR.Cookie(name: "a", value: "1"), HAR.Cookie(name: "b", value: "2")])
     }
 
+    @Test func headerNamesThatOnlyShareAPrefixDoNotMatch() throws {
+        // Given: RFC 9110 §5.1; a shorter name, and one with a trailing combining accent (non-ASCII after
+        // the shared ASCII prefix), are different names.
+        let headers = [header("Cooki", "a=1"), header("Cookie\u{301}", "b=2"), header("cOoKiE", "c=3")]
+
+        // When
+        let request = try request("https://example.com/", headers: headers)
+
+        // Then
+        #expect(request.cookies == [HAR.Cookie(name: "c", value: "3")])
+    }
+
     @Test func cookiesAreParsedFromCookieHeaders() throws {
         // Given
         let headers = [header("cookie", "a=1; b=x=y;c=\"quoted\""), header("Cookie", "d=; flag"), header("X", "e=5")]

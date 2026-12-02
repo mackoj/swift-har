@@ -19,7 +19,7 @@ A Swift package that exports HTTP traffic as HAR 1.2 JSON, scoped to representin
 ## Environment notes
 
 - The HAR spec site (softwareishard.com) is blocked from the cloud sandbox; the GitHub mirror `ahmadnassri/har-spec` (`versions/1.2.md`) and the `ahmadnassri/har-schema` JSON schemas (ISC) were used instead.
-- No Swift toolchain on the host: start `dockerd` and use the `swift:6.0`, `swift:6.2` and `swift:6.3` (swift-format) images, e.g. `docker run --rm -v "$PWD":/src -w /src swift:6.0 swift test`.
+- No Swift toolchain on the host: start `dockerd` and use the `swift:6.2` and `swift:6.3` (swift-format) images, e.g. `docker run --rm -v "$PWD":/src -w /src swift:6.2 swift test`.
 - FoundationEssentials on Swift 6.0 has no `String.removingPercentEncoding`; `Date.ISO8601FormatStyle` truncates fractional seconds (format whole seconds and append rounded milliseconds).
 - Cloud sessions cannot push git tags or create GitHub releases; leave tagging to the maintainer.
 - `gh` GraphQL is unavailable; use `gh api` REST calls for pull requests (`/pulls/{n}/ccr/ready_for_review`, `PUT /pulls/{n}/merge`). Job logs are not downloadable from the sandbox; reproduce soundness checks locally (see below).

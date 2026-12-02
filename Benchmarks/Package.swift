@@ -1,4 +1,4 @@
-// swift-tools-version: 6.1
+// swift-tools-version: 6.2
 import PackageDescription
 
 // swift-har's benchmarks, on ordo-one/benchmark (https://www.swift.org/blog/benchmarks/). A separate
@@ -19,13 +19,26 @@ let package = Package(
                 .product(name: "HARKit", package: "swift-har"),
             ],
             path: "Benchmarks/HARBenchmarks",
+            swiftSettings: strictSettings,
             plugins: [
                 .plugin(name: "BenchmarkPlugin", package: "benchmark")
             ]
         ),
         // Reads two `benchmark --format markdown` outputs and prints each benchmark's p50 before and after.
-        .executableTarget(name: "p50", path: "Tools/P50"),
+        .executableTarget(name: "p50", path: "Tools/P50", swiftSettings: strictSettings),
         // Reads an exported Time Profiler table and prints the hottest functions (scripts/profile.sh).
-        .executableTarget(name: "hotspots", path: "Tools/Hotspots"),
-    ]
+        .executableTarget(name: "hotspots", path: "Tools/Hotspots", swiftSettings: strictSettings),
+    ],
+    swiftLanguageModes: [.v6]
 )
+
+// The same settings as the library's targets (see the root `Package.swift`).
+var strictSettings: [SwiftSetting] {
+    [
+        .strictMemorySafety(),
+        .enableUpcomingFeature("ExistentialAny"),
+        .enableUpcomingFeature("InternalImportsByDefault"),
+        .enableUpcomingFeature("MemberImportVisibility"),
+        .treatAllWarnings(as: .error),
+    ]
+}

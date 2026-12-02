@@ -1,8 +1,8 @@
 @_exported import HARKit
-import Foundation
+public import Foundation
 
 #if canImport(FoundationNetworking)
-import FoundationNetworking
+public import FoundationNetworking
 #endif
 
 extension HAR {
