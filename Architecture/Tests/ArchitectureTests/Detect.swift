@@ -56,7 +56,8 @@ enum Detect {
             case "HTTPTypes":
                 return !conditions.contains("HARKIT_HTTPREQUEST")
             case "FoundationNetworking":
-                return !(conditions.contains("HARKIT_URLREQUEST")
+                return
+                    !(conditions.contains("HARKIT_URLREQUEST")
                     && conditions.contains("canImport(FoundationNetworking)"))
             default:
                 return true
