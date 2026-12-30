@@ -12,6 +12,30 @@ so HARKit never depends on it. Run everything from the repository root.
 | Build log, 1000 entries | 1000 entries and the `HAR.Log` that sorts them |
 | Encode log, 1000 entries (pretty) | `HAR.Archive.jsonData(prettyPrinted:)` on that log |
 | Decode log, 1000 entries | `HAR.Archive(json:)` on the encoded log |
+| Serialization encode/decode log, 1000 entries | The opt-in swift-serialization JSON protocol bridge on the same log and input |
+
+## Swift Serialization interoperability
+
+The `Serialization` trait is an interoperability bridge, not a native-codec speedup. It converts between
+the existing `Codable` representation and a `JSONPrimitive`, so it performs extra JSON work. Run the
+comparison on Swift 6.4 and macOS 27 or later (or Linux):
+
+```sh
+SWIFT_SERIALIZATION=1 BENCHMARK_DISABLE_JEMALLOC=true swift package --package-path Benchmarks benchmark \
+  --filter 'Encode log, 1000 entries$' --filter 'Decode log, 1000 entries$' \
+  --filter 'Serialization .* log, 1000 entries$' --no-progress --format markdown
+```
+
+On an otherwise idle Apple M5 Pro (18 cores, 48 GB), macOS 27.3, Xcode Swift 6.4.4 and swift-serialization 0.1.2
+(2026-12-30), 1000 entries, not pretty-printed:
+
+| Operation | Foundation: wall p50 / mallocs | Serialization bridge: wall p50 / mallocs |
+|---|---:|---:|
+| Encode | 37 ms / 274k | 60 ms / 393k |
+| Decode | 42 ms / 175k | 66 ms / 306k |
+
+Times are from two runs that agreed within 2%, measured without malloc or retain instrumentation; mallocs come from a
+separate pass. Serialization output does not promise Foundation's sorted keys.
 
 ## Measure a change
 

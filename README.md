@@ -35,6 +35,7 @@ Requires Swift 6.2+. Platforms: Linux, macOS 13+, iOS 16+, tvOS 16+, watchOS 9+,
 |---------------|----------------------------------------------------------------------|-------------------------------------------|
 | `URLRequest`  | Builders from `URLRequest`, `HTTPURLResponse` and task metrics        | Foundation, FoundationNetworking on Linux |
 | `HTTPRequest` | Builders from `HTTPRequest` and `HTTPResponse`                        | swift-http-types (`HTTPTypes`)            |
+| `Serialization` | Swift Serialization JSON protocols for `HAR.Archive` and JSON helpers | swift-serialization 0.1.x; see [requirements](#swift-serialization) |
 
 Use `traits: ["HTTPRequest"]` for HTTPTypes without full Foundation, or `traits: ["URLRequest", "HTTPRequest"]` for both.
 
@@ -103,6 +104,34 @@ let data = try HAR.Archive(log: log).jsonData(prettyPrinted: true)
 ```
 
 `jsonData` writes UTF-8 with sorted keys, so the same archive always gives the same bytes. The models are plain `Codable` types, so your own `JSONEncoder` works too.
+
+### Swift Serialization
+
+The optional `Serialization` trait gives `HAR.Archive` the `JSONSerializable` and `JSONDeserializable`
+conformances from [swift-serialization 0.1.x](https://github.com/swiftlang/swift-serialization/tree/0.1.0)
+(0.1.0 or later, before 0.2.0).
+That package requires Swift 6.4 and Apple deployment targets 27 or later. To opt in:
+
+1. Select the `Serialization` trait on the swift-har dependency, using a version that includes it:
+   `.package(url: "https://github.com/mackoj/swift-har.git", from: "<version>", traits: ["Serialization"])`.
+2. Set `SWIFT_SERIALIZATION=1` in the environment **for package resolution and every build/test invocation**,
+   including the Xcode process when using Xcode. This switch raises swift-har's declared Apple platform floors to 27
+   and adds the optional dependency, even if the trait is not selected. Your application and other packages that
+   depend on HARKit must also support those deployment targets.
+3. Use Swift 6.4 or newer. Without the switch, the trait is unavailable and the existing Swift 6.2 and platform
+   requirements are unchanged. The switch is build configuration, not a feature flag for a running app.
+
+```swift
+// With SWIFT_SERIALIZATION=1 and the Serialization trait:
+let data = try archive.serializationJSONData()
+let restored = try HAR.Archive(serializationJSON: data)
+```
+
+Or pass `HAR.Archive` directly to `JSONSerializer` and `JSONDeserializer` from `SerializationJSON`.
+The conformance bridges through a JSON value and the existing `Codable` representation; it is intended for
+interoperability, **not speed**. Unlike `jsonData()`, its output does not promise sorted keys. The convenience
+initializer ignores a leading UTF-8 BOM; the upstream deserializer's direct entry point does not add that handling.
+See [performance](docs/performance.md) for measurements.
 
 ### Reading a file
 
@@ -213,12 +242,15 @@ Where HAR 1.2 leaves a choice open, or where this package departs from the lette
 - **`mimeType` with no `Content-Type`** is an empty string, not a guessed type.
 - **Entries are sorted** by `startedDateTime` when a `HAR.Log` is created (ties keep their order), as HAR 1.2 prefers.
 - **Custom fields** (`_name`) are neither written nor kept when decoding.
+- **Swift Serialization JSON.** The opt-in conformance uses the existing HAR 1.2 `Codable` representation;
+  JSON formatting and parser acceptance can differ from Foundation's codec.
 - **Cache.** `HAR.Cache()` is `{}`, meaning no information. `.noEntry` writes `null`.
 - **Privacy.** A HAR file contains whatever you put in it, cookies and `Authorization` headers included. Redact headers and bodies before building entries from sensitive traffic.
 
 ## Development
 
 - **Tests.** `swift test` covers the core; `swift test --traits URLRequest,HTTPRequest` adds both adapters.
+- **Serialization tests.** On Swift 6.4: `SWIFT_SERIALIZATION=1 swift test --traits Serialization`.
 - **Performance.** `Benchmarks/` is a separate package on package-benchmark that measures building entries, encoding a large log and decoding it. To run it: `swift package --package-path Benchmarks benchmark`. [docs/performance.md](docs/performance.md) explains how to compare and profile, and lists what has paid off.
 - **Architecture rules.** `Architecture/` checks the mechanical part of [CODING_STANDARDS.md](CODING_STANDARDS.md) and [CONSTRAINTS.md](CONSTRAINTS.md) with [swift-llm-check](https://github.com/mackoj/swift-llm-check): purity, import budgets, model conformances and test hygiene. To run it: `swift test --package-path Architecture` (macOS). The rules are listed in [docs/architecture-rules.md](docs/architecture-rules.md).
 - Contributor and agent notes are in [AGENTS.md](AGENTS.md). Decisions are in [docs/adr](docs/adr).

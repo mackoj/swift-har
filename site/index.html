@@ -484,6 +484,7 @@ targets: [
           <li><strong><code>HARKit</code></strong>: models, builders from plain values, and JSON. No dependencies by default.</li>
           <li><strong><code>URLRequest</code> trait</strong>: converters for <code>URLRequest</code>, <code>HTTPURLResponse</code> and <code>URLSessionTaskTransactionMetrics</code>.</li>
           <li><strong><code>HTTPRequest</code> trait</strong>: converters for swift-http-types' <code>HTTPRequest</code> and <code>HTTPResponse</code>.</li>
+          <li><strong><code>Serialization</code> trait</strong>: Swift Serialization JSON interoperability for <code>HAR.Archive</code>. Requires Swift 6.4, Apple deployment targets 27+, and <code>SWIFT_SERIALIZATION=1</code> during resolution and builds; the default remains unchanged. This Codable bridge is not a speed optimization. <a href="https://github.com/mackoj/swift-har#swift-serialization">Setup details</a>.</li>
           <li>API reference on the <a href="https://swiftpackageindex.com/mackoj/swift-har/documentation/harkit">Swift Package Index</a>; guide, missing-data advice and specification notes in the <a href="https://github.com/mackoj/swift-har#readme">README</a>.</li>
         </ul>
         <div class="cta">

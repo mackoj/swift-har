@@ -130,4 +130,14 @@ let benchmarks: @Sendable () -> Void = {
     Benchmark("Decode log, 1000 entries") { benchmark in
         blackHole(try HAR.Archive(json: json))
     }
+
+    #if HARKIT_SERIALIZATION
+    Benchmark("Serialization encode log, 1000 entries") { benchmark in
+        blackHole(try archive.serializationJSONData())
+    }
+
+    Benchmark("Serialization decode log, 1000 entries") { benchmark in
+        blackHole(try HAR.Archive(serializationJSON: json))
+    }
+    #endif
 }

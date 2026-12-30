@@ -2,7 +2,7 @@
 
 Living status of the work, so anyone (human or agent) can pick it up after an interruption. Update it in every pull request: move items between sections and keep "Next" ordered.
 
-Last updated: 2026-11-14 (after PR #8)
+Last updated: 2026-12-30
 
 ## Goal
 
@@ -42,6 +42,9 @@ A Swift package that exports HTTP traffic as HAR 1.2 JSON, scoped to representin
 - PR #7 (merged): `site/index.html` landing page and `pages.yml`, published at https://mackoj.github.io/swift-har/.
 - PR #8: README badges, site link, development section; repository description, homepage and topics.
 - `URLRequest` and `HTTPRequest` package traits replace the `HARKitURLSession` product (ADR 0005). Unreleased; ships as 0.2.0.
+- Opt-in swift-serialization 0.1.x JSON interoperability for `HAR.Archive`, gated by
+  `SWIFT_SERIALIZATION=1` and the `Serialization` trait. It bridges the `Codable` representation via a JSON value;
+  it is not a performance optimization. Default toolchain and deployment requirements remain unchanged.
 
 ## In progress
 

@@ -94,6 +94,8 @@ import Testing
                 """
                 import HTTPTypes
                 import Collections
+                import Serialization
+                import SerializationJSON
                 #if canImport(FoundationNetworking)
                 import FoundationNetworking
                 #endif
@@ -103,7 +105,10 @@ import Testing
                 """))
         #expect(
             found.map(\.node.moduleName)
-                == ["HTTPTypes", "Collections", "FoundationNetworking", "FoundationNetworking"])
+                == [
+                    "HTTPTypes", "Collections", "Serialization", "SerializationJSON",
+                    "FoundationNetworking", "FoundationNetworking",
+                ])
     }
 
     @Test func importsWithinBudgetPass() {
@@ -117,6 +122,10 @@ import Testing
                 import Foundation
                 #endif
                 import HTTPTypes
+                #endif
+                #if HARKIT_SERIALIZATION
+                import Serialization
+                import SerializationJSON
                 #endif
                 #if HARKIT_URLREQUEST
                 import Foundation

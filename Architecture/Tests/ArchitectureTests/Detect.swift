@@ -43,7 +43,8 @@ enum Detect {
     }
 
     /// Imports outside `HARKit`'s budget. Without a trait it may import only Foundation; `HTTPTypes` needs
-    /// `#if HARKIT_HTTPREQUEST`, and `FoundationNetworking` needs both `#if HARKIT_URLREQUEST` and
+    /// `#if HARKIT_HTTPREQUEST`, Serialization modules need `#if HARKIT_SERIALIZATION`, and
+    /// `FoundationNetworking` needs both `#if HARKIT_URLREQUEST` and
     /// `#if canImport(FoundationNetworking)`.
     static func importsOverBudget(in scope: Scope) -> [Match<ImportDeclSyntax>] {
         scope.imports.filter { match in
@@ -55,6 +56,8 @@ enum Detect {
                 return false
             case "HTTPTypes":
                 return !conditions.contains("HARKIT_HTTPREQUEST")
+            case "Serialization", "SerializationJSON":
+                return !conditions.contains("HARKIT_SERIALIZATION")
             case "FoundationNetworking":
                 return
                     !(conditions.contains("HARKIT_URLREQUEST")
