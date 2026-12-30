@@ -1,14 +1,16 @@
 // swift-tools-version: 6.2
 import PackageDescription
 
+let serializationEnabled = Context.environment["SWIFT_SERIALIZATION"] == "1"
+
 // swift-har's benchmarks, on ordo-one/benchmark (https://www.swift.org/blog/benchmarks/). A separate
 // package so the benchmark dependency stays out of HARKit's dependency budget. Run from the repository root:
 // `swift package --package-path Benchmarks benchmark`.
 let package = Package(
     name: "Benchmarks",
-    platforms: [.macOS(.v15)],
+    platforms: serializationEnabled ? [.macOS("27")] : [.macOS(.v15)],
     dependencies: [
-        .package(name: "swift-har", path: ".."),
+        .package(name: "swift-har", path: "..", traits: serializationEnabled ? ["Serialization"] : []),
         .package(url: "https://github.com/ordo-one/benchmark.git", from: "1.43.2"),
     ],
     targets: [
@@ -19,7 +21,7 @@ let package = Package(
                 .product(name: "HARKit", package: "swift-har"),
             ],
             path: "Benchmarks/HARBenchmarks",
-            swiftSettings: strictSettings,
+            swiftSettings: strictSettings + (serializationEnabled ? [.define("HARKIT_SERIALIZATION")] : []),
             plugins: [
                 .plugin(name: "BenchmarkPlugin", package: "benchmark")
             ]

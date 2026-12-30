@@ -36,6 +36,18 @@ jobs:
         run: swift test
       - name: Test both adapters
         run: swift test --traits URLRequest,HTTPRequest
+      - name: Test Serialization with both adapters
+        if: matrix.swift == '6.4'
+        env:
+          SWIFT_SERIALIZATION: "1"
+        run: swift test --traits URLRequest,HTTPRequest,Serialization
+      - name: Test minimum Serialization version
+        if: matrix.swift == '6.4'
+        env:
+          SWIFT_SERIALIZATION: "1"
+        run: |
+          swift package resolve swift-serialization --version 0.1.0
+          swift test --traits Serialization
       - name: Release build
         run: swift build -c release --traits URLRequest,HTTPRequest
       - name: HARKit imports full Foundation only behind the URLRequest trait

@@ -68,11 +68,11 @@ import Foundation
 #endif
 ```
 
-### HARKit imports FoundationEssentials or Foundation; HTTPTypes and FoundationNetworking only under their trait's condition.
+### HARKit imports FoundationEssentials or Foundation; trait dependencies only under their trait's condition.
 
-`imports-stay-within-budget`: Without a trait, HARKit links no package dependency and no FoundationNetworking (CONSTRAINTS.md, "HARKit dependency budget"), so a client that only writes HAR files does not pay for URLSession or swift-http-types. Each adapter is compiled behind the define its trait sets (ADR 0005). FoundationNetworking exists only on Linux, so it also needs `canImport`.
+`imports-stay-within-budget`: Without a trait, HARKit links no package dependency and no FoundationNetworking (CONSTRAINTS.md, "HARKit dependency budget"), so a client that only writes HAR files does not pay for URLSession or swift-http-types or swift-serialization. Each adapter is compiled behind the define its trait sets (ADR 0005). FoundationNetworking exists only on Linux, so it also needs `canImport`.
 
-**How to fix:** Implement the feature with the standard library or FoundationEssentials. Code that needs URLSession's types belongs under `#if HARKIT_URLREQUEST`, code that needs HTTPTypes under `#if HARKIT_HTTPREQUEST`. A new dependency or trait is a decision for the maintainer, recorded in `Package.swift` and CONSTRAINTS.md first.
+**How to fix:** Implement the feature with the standard library or FoundationEssentials. Code that needs URLSession's types belongs under `#if HARKIT_URLREQUEST`, code that needs HTTPTypes under `#if HARKIT_HTTPREQUEST`, and code that needs Serialization under `#if HARKIT_SERIALIZATION`. A new dependency or trait is a decision for the maintainer, recorded in `Package.swift` and CONSTRAINTS.md first.
 
 Bad:
 
