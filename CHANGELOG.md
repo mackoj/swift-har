@@ -6,7 +6,12 @@ All notable changes to this package. Versions follow [Semantic Versioning](https
 
 ### Breaking
 
-- Requires Swift 6.2 or later (was 6.0). The package is built with strict memory safety (SE-0458), `ExistentialAny`, `InternalImportsByDefault`, `MemberImportVisibility` and warnings as errors. The public API is unchanged.
+- The `HARKitURLSession` product is removed. Its conversions are now in `HARKit` behind the `URLRequest` package trait, which is off by default: add `traits: ["URLRequest"]` to the package dependency, depend on `HARKit` and `import HARKit`.
+- Requires Swift 6.2 or later (was 6.0). The package is built with strict memory safety (SE-0458), `ExistentialAny`, `InternalImportsByDefault`, `MemberImportVisibility` and warnings as errors. The public API is otherwise unchanged.
+
+### Added
+
+- `HTTPRequest` package trait: `HAR.Request(_:baseURL:body:httpVersion:)` from swift-http-types' `HTTPRequest` (throws `HAR.HTTPRequestError`) and `HAR.Response(_:body:httpVersion:)` from `HTTPResponse`.
 
 ### Changed
 

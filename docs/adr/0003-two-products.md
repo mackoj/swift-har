@@ -1,6 +1,6 @@
 # 3. Two products: HARKit and HARKitURLSession
 
-Date: 2026-10-30. Status: accepted.
+Date: 2026-10-30. Status: superseded by [ADR 0005](0005-request-adapters-are-traits.md).
 
 ## Context
 

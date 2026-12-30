@@ -12,7 +12,7 @@ Writing zeros would look like a measurement; writing `-1` contradicts the specif
 
 `HAR.Entry` takes a `HAR.Timings` with no default, and `HAR.Timings` requires `send`, `wait` and `receive`. Its initializer throws `HAR.TimingsError` for values HAR forbids (negative or non-finite required phases, optional phases below `-1`, `ssl` larger than `connect`). `entry.time` is computed from the timings, never stored, so it always matches them.
 
-On Apple platforms `HARKitURLSession` converts a `URLSessionTaskTransactionMetrics` into `HAR.Timings`, returning `nil` when the required phases were not recorded.
+On Apple platforms the `URLRequest` adapter converts a `URLSessionTaskTransactionMetrics` into `HAR.Timings`, returning `nil` when the required phases were not recorded.
 
 ## Consequences
 

@@ -1,4 +1,4 @@
 version: 1
 builder:
   configs:
-    - documentation_targets: [HARKit, HARKitURLSession]
+    - documentation_targets: [HARKit]

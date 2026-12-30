@@ -9,30 +9,38 @@ Export HTTP traffic as [HTTP Archive (HAR) 1.2](http://www.softwareishard.com/bl
 - **Export only.** The package represents and serializes traffic. It makes no network requests, does not capture traffic for you and works with any HTTP client.
 - **Honest about missing data.** It never reads the clock, invents timings or guesses a body. Unknown sizes are `-1` and unknown optional fields are omitted, as HAR 1.2 prescribes. Values only you know (start time, timings, a response) are required inputs.
 - **Small API.** One `Codable`, `Hashable`, `Sendable` value type per HAR object, plus builders that derive the redundant fields (query string, cookies, post data, content encoding, redirect URL).
-- **FoundationEssentials.** `HARKit` has no dependencies and imports `FoundationEssentials` where it exists, so on Linux it does not link full Foundation or FoundationNetworking. The URLSession adapters live in a separate product.
+- **FoundationEssentials.** `HARKit` has no dependencies and imports `FoundationEssentials` where it exists, so on Linux it does not link full Foundation or FoundationNetworking.
+- **Request adapters are opt-in.** The `URLRequest` and `HTTPRequest` [package traits](#installation) add converters for Foundation's and [swift-http-types](https://github.com/apple/swift-http-types)' requests and responses. Neither is on by default.
 - **Swift 6**, strict concurrency, Linux and Apple platforms.
 
 ## Installation
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/mackoj/swift-har.git", from: "0.1.1"),
+    // Name the adapters you want, or leave `traits` out for the core alone.
+    .package(url: "https://github.com/mackoj/swift-har.git", from: "0.2.0", traits: ["URLRequest"]),
 ],
 targets: [
     .target(name: "MyApp", dependencies: [
         .product(name: "HARKit", package: "swift-har"),
-        // or, to convert URLRequest, HTTPURLResponse and task metrics:
-        .product(name: "HARKitURLSession", package: "swift-har"),
     ]),
 ]
 ```
 
 Requires Swift 6.2+. Platforms: Linux, macOS 13+, iOS 16+, tvOS 16+, watchOS 9+, visionOS 1+.
 
-| Product            | Depends on                                         | Purpose                                                    |
-|--------------------|----------------------------------------------------|------------------------------------------------------------|
-| `HARKit`           | FoundationEssentials (Foundation where it is missing) | HAR 1.2 models, builders from plain values, JSON           |
-| `HARKitURLSession` | `HARKit`, Foundation, FoundationNetworking on Linux | Builders from `URLRequest`, `HTTPURLResponse` and metrics  |
+`HARKit` is the only product. It holds the HAR 1.2 models, the builders from plain values and JSON, and depends on FoundationEssentials (Foundation where it is missing). Each trait adds converters:
+
+| Trait         | Adds                                                                 | Also links                                |
+|---------------|----------------------------------------------------------------------|-------------------------------------------|
+| `URLRequest`  | Builders from `URLRequest`, `HTTPURLResponse` and task metrics        | Foundation, FoundationNetworking on Linux |
+| `HTTPRequest` | Builders from `HTTPRequest` and `HTTPResponse`                        | swift-http-types (`HTTPTypes`)            |
+
+Use `traits: ["HTTPRequest"]` for HTTPTypes without full Foundation, or `traits: ["URLRequest", "HTTPRequest"]` for both.
+
+**Migrating from `HARKitURLSession` (0.1.x):** enable the `URLRequest` trait, depend on the `HARKit` product and replace `import HARKitURLSession` with `import HARKit`. The API is otherwise unchanged.
+
+Any other request type works without a trait: pass its method, URL, headers and body to the plain-value initializers below.
 
 ## Usage
 
@@ -109,10 +117,11 @@ Decoding is lenient, so files from browsers and proxies load. A byte order mark,
 
 ### From URLSession
 
-`HARKitURLSession` converts URLSession's types. It re-exports `HARKit`.
+With the `URLRequest` trait, `HARKit` converts URLSession's types.
 
 ```swift
-import HARKitURLSession
+import Foundation
+import HARKit
 
 /// Call from `urlSession(_:task:didFinishCollecting:)` with the body you received.
 func harEntry(task: URLSessionTask, body: Data, metrics: URLSessionTaskMetrics) throws -> HAR.Entry? {
@@ -139,6 +148,30 @@ Some details come from how URLSession works:
 - **An `httpBodyStream` body** is left out, with `bodySize: -1`, because reading it would consume it.
 - **The response body URLSession delivers is decompressed**, so `bodySize` is `-1` when the response had a `Content-Encoding`.
 - **`HAR.Timings(_:)` maps a `URLSessionTaskTransactionMetrics`.** It returns `nil` when the transaction recorded no request and response dates, as for a response served from the local cache, or when they are out of order. `dns`, `connect` and `ssl` are `-1` on a reused connection. Phase durations are rounded to the microsecond. swift-corelibs-foundation records few metrics on Linux, so there you usually supply timings yourself.
+
+### From HTTPTypes
+
+With the `HTTPRequest` trait, `HARKit` converts [swift-http-types](https://github.com/apple/swift-http-types)' `HTTPRequest` and `HTTPResponse`. Add the package's `HTTPTypes` product to your target to import it.
+
+```swift
+import HARKit
+import HTTPTypes
+
+let httpRequest = HTTPRequest(method: .get, scheme: nil, authority: nil, path: "/pets?limit=10")
+let httpResponse = HTTPResponse(status: .ok, headerFields: [.contentType: "application/json"])
+let entry = HAR.Entry(
+    startedDateTime: requestStart,
+    request: try HAR.Request(httpRequest, baseURL: URL(string: "https://api.example.com/v1")!, httpVersion: "HTTP/1.1"),
+    response: HAR.Response(httpResponse, body: Data("[]".utf8), httpVersion: "HTTP/1.1"),
+    timings: try HAR.Timings(send: 1.2, wait: 85.4, receive: 3.1)
+)
+// entry.request.url == "https://api.example.com/v1/pets?limit=10"
+```
+
+- **The URL.** The request's path is appended to the base URL's path and replaces its query. A `scheme` or `authority` on the request replaces the base URL's, and the path is then the whole path.
+- **Headers keep their order and repetitions.** No `Host` header is added from the authority.
+- **Bodies are yours to pass**, since `HTTPRequest` and `HTTPResponse` do not hold them. Without one, the request's `bodySize` is 0.
+- **`statusText`** is the status's `reasonPhrase`. `.ok` carries `OK` whatever the HTTP version, so for HTTP/2 and later, which send no phrase, use a status without one (`HTTPResponse.Status(code: 200)`) if you want it left empty.
 
 ## When data is missing
 
@@ -175,6 +208,7 @@ Where HAR 1.2 leaves a choice open, or where this package departs from the lette
 - **`text` or `params`, never both.** URL-encoded form bodies become `params` (with `+` as space), as HAR 1.2 makes the two fields mutually exclusive. When decoding a file that has both, `text` wins.
 - **Query strings.** Values are percent-decoded, `+` is kept as is (only form bodies use it for a space), a parameter without `=` has an empty value, and a malformed escape is kept as written.
 - **Cookies.** A `Cookie` pair without `=` becomes a cookie with an empty name, as browsers treat it. Set-Cookie values joined with commas are split again. `Max-Age`, `SameSite` and other attributes are ignored, and `Domain` and `Path` are kept as sent. Request cookies have only a name and a value.
+- **Request URL from `HTTPRequest`.** It is resolved against the `baseURL` you pass, as described in [From HTTPTypes](#from-httptypes). The asterisk form (`OPTIONS *`) gives the URL without a path.
 - **Dates.** They are written in UTC with millisecond precision (`2009-04-16T12:07:23.596Z`). When reading, any offset is accepted, but the offset itself is not kept. Cache entry dates stay strings, because HAR 1.2 does not specify their format.
 - **`mimeType` with no `Content-Type`** is an empty string, not a guessed type.
 - **Entries are sorted** by `startedDateTime` when a `HAR.Log` is created (ties keep their order), as HAR 1.2 prefers.
@@ -184,6 +218,7 @@ Where HAR 1.2 leaves a choice open, or where this package departs from the lette
 
 ## Development
 
+- **Tests.** `swift test` covers the core; `swift test --traits URLRequest,HTTPRequest` adds both adapters.
 - **Performance.** `Benchmarks/` is a separate package on package-benchmark that measures building entries, encoding a large log and decoding it. To run it: `swift package --package-path Benchmarks benchmark`. [docs/performance.md](docs/performance.md) explains how to compare and profile, and lists what has paid off.
 - **Architecture rules.** `Architecture/` checks the mechanical part of [CODING_STANDARDS.md](CODING_STANDARDS.md) and [CONSTRAINTS.md](CONSTRAINTS.md) with [swift-llm-check](https://github.com/mackoj/swift-llm-check): purity, import budgets, model conformances and test hygiene. To run it: `swift test --package-path Architecture` (macOS). The rules are listed in [docs/architecture-rules.md](docs/architecture-rules.md).
 - Contributor and agent notes are in [AGENTS.md](AGENTS.md). Decisions are in [docs/adr](docs/adr).

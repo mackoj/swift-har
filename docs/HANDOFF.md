@@ -12,7 +12,7 @@ A Swift package that exports HTTP traffic as HAR 1.2 JSON, scoped to representin
 
 - No response → no entry: `HAR.Entry` requires a `HAR.Response` (ADR 0001).
 - Timings are a required input; the library never invents them (ADR 0002).
-- Two products: `HARKit` (FoundationEssentials only) and `HARKitURLSession` (ADR 0003).
+- One product, `HARKit`, with opt-in `URLRequest` and `HTTPRequest` traits, like swift-curl 0.4.0 (ADR 0005, which supersedes 0003). Ships as 0.2.0.
 - Prefer FoundationEssentials over Foundation everywhere possible.
 - Commit, push, open, merge pull requests and tag often.
 
@@ -23,10 +23,10 @@ A Swift package that exports HTTP traffic as HAR 1.2 JSON, scoped to representin
 - FoundationEssentials on Swift 6.0 has no `String.removingPercentEncoding`; `Date.ISO8601FormatStyle` truncates fractional seconds (format whole seconds and append rounded milliseconds).
 - Cloud sessions cannot push git tags or create GitHub releases; leave tagging to the maintainer.
 - `gh` GraphQL is unavailable; use `gh api` REST calls for pull requests (`/pulls/{n}/ccr/ready_for_review`, `PUT /pulls/{n}/merge`). Job logs are not downloadable from the sandbox; reproduce soundness checks locally (see below).
-- DocC check locally: copy the tree, then run swiftlang/github-workflows' `check-docs.sh --doc-targets HARKit HARKitURLSession` in `swift:6.3` with `--network host`, the proxy variables and `GIT_SSL_CAINFO=/root/.ccr/ca-bundle.crt` mounted.
+- DocC check locally: copy the tree, then run swiftlang/github-workflows' `check-docs.sh --doc-targets HARKit` with `SPI_GENERATE_DOCS=1` (turns both traits on) in `swift:6.3` with `--network host`, the proxy variables and `GIT_SSL_CAINFO=/root/.ccr/ca-bundle.crt` mounted.
 - API breakage locally: `swift package diagnose-api-breaking-changes origin/main` in `swift:6.2`.
 - Linux has no availability checking, so APIs newer than macOS 13 / iOS 16 (e.g. `String(validating:as:)`, macOS 15) only fail in the macOS CI job. Check availability of every new stdlib/Foundation API.
-- DocC symbol links (` ``HAR/Request`` `) do not resolve across modules: in `HARKitURLSession`, refer to `HARKit` symbols in plain code spans.
+- Cross-module DocC symbol links do not resolve: refer to other packages' symbols in plain code spans.
 - swift-corelibs-foundation rewrites header-name case in `HTTPURLResponse` (`ETag` → `Etag`); compare names case-insensitively in tests.
 
 ## Done
@@ -41,6 +41,7 @@ A Swift package that exports HTTP traffic as HAR 1.2 JSON, scoped to representin
 - PR #6 (merged): `Benchmarks/` package (package-benchmark, `Tools/P50`, `Tools/Hotspots`, `scripts/profile.sh`, `docs/performance.md`), built in CI; faster entry building and date handling. Released as 0.1.1.
 - PR #7 (merged): `site/index.html` landing page and `pages.yml`, published at https://mackoj.github.io/swift-har/.
 - PR #8: README badges, site link, development section; repository description, homepage and topics.
+- `URLRequest` and `HTTPRequest` package traits replace the `HARKitURLSession` product (ADR 0005). Unreleased; ships as 0.2.0.
 
 ## In progress
 
