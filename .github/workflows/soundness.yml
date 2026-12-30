@@ -19,6 +19,8 @@ jobs:
     with:
       # Diffs the public API against the pull request's base branch, which a push doesn't have.
       api_breakage_check_enabled: ${{ github.event_name == 'pull_request' }}
+      # The manifest turns every trait on when this is set, so that DocC and the API diff see both adapters.
+      linux_pre_build_command: export SPI_GENERATE_DOCS=1
       # Sources carry no per-file license header; the MIT LICENSE covers the package.
       license_header_check_enabled: false
       # Not adopted here: the word-list check flags ordinary terms like "hang" in error messages.

@@ -1,5 +1,6 @@
+#if HARKIT_URLREQUEST
 import Foundation
-@testable import HARKitURLSession
+@testable import HARKit
 import Testing
 
 #if canImport(FoundationNetworking)
@@ -183,3 +184,4 @@ struct TransactionMetricsTests {
         #expect(timings == nil)
     }
 }
+#endif

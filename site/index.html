@@ -227,7 +227,8 @@ footer a { color: var(--muted); }
     </div>
     <div class="code" aria-label="Example">
       <div class="bar"><i></i><i></i><i></i><span>NetworkLogger.swift</span></div>
-<pre><code class="swift">import HARKitURLSession
+<pre><code class="swift">import Foundation
+import HARKit    // with the URLRequest trait
 
 let entry = HAR.Entry(
     startedDateTime: start,                    // you know when you sent it
@@ -291,12 +292,12 @@ let har = try HAR.Archive(log: log).jsonData(prettyPrinted: true)
       <div class="feature">
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M2 12h20"/></svg></div>
         <h3>Works with any HTTP client</h3>
-        <p><code>HARKit</code> takes plain values, so it works with URLSession, AsyncHTTPClient, Alamofire or your own stack. <code>HARKitURLSession</code> adds converters for <code>URLRequest</code>, <code>HTTPURLResponse</code> and task metrics.</p>
+        <p><code>HARKit</code> takes plain values, so it works with any client or your own stack. Opt-in package traits add converters for <code>URLRequest</code>, <code>HTTPURLResponse</code> and task metrics, or for swift-http-types' <code>HTTPRequest</code> and <code>HTTPResponse</code>.</p>
       </div>
       <div class="feature">
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg></div>
         <h3>Small, Swift 6, Linux-ready</h3>
-        <p>No dependencies. <code>HARKit</code> imports FoundationEssentials where it exists, so on Linux it links neither full Foundation nor FoundationNetworking. Strict concurrency throughout.</p>
+        <p>No dependencies unless a trait asks for one. <code>HARKit</code> imports FoundationEssentials where it exists, so without the <code>URLRequest</code> trait it links neither full Foundation nor FoundationNetworking on Linux. Strict concurrency throughout.</p>
       </div>
     </div>
   </div>
@@ -313,6 +314,7 @@ let har = try HAR.Archive(log: log).jsonData(prettyPrinted: true)
         <button role="tab" id="tab-write" aria-controls="panel-write" aria-selected="false">Write</button>
         <button role="tab" id="tab-read" aria-controls="panel-read" aria-selected="false">Read</button>
         <button role="tab" id="tab-urlsession" aria-controls="panel-urlsession" aria-selected="false">URLSession</button>
+        <button role="tab" id="tab-httptypes" aria-controls="panel-httptypes" aria-selected="false">HTTPTypes</button>
         <button role="tab" id="tab-missing" aria-controls="panel-missing" aria-selected="false">Missing data</button>
       </div>
       <div class="panel" role="tabpanel" id="panel-build" aria-labelledby="tab-build">
@@ -357,8 +359,9 @@ for entry in archive.log.entries {
 }</code></pre></div>
       </div>
       <div class="panel" role="tabpanel" id="panel-urlsession" aria-labelledby="tab-urlsession" hidden>
-        <p>Turn a finished <code>URLSessionTask</code> and its metrics into an entry.</p>
-        <div class="code"><pre><code class="swift">import HARKitURLSession
+        <p>Turn a finished <code>URLSessionTask</code> and its metrics into an entry, with the <code>URLRequest</code> trait.</p>
+        <div class="code"><pre><code class="swift">import Foundation
+import HARKit
 
 /// Call from `urlSession(_:task:didFinishCollecting:)` with the body you received.
 func harEntry(task: URLSessionTask, body: Data, metrics: URLSessionTaskMetrics) throws -&gt; HAR.Entry? {
@@ -375,6 +378,21 @@ func harEntry(task: URLSessionTask, body: Data, metrics: URLSessionTaskMetrics) 
         timings: timings
     )
 }</code></pre></div>
+      </div>
+      <div class="panel" role="tabpanel" id="panel-httptypes" aria-labelledby="tab-httptypes" hidden>
+        <p>Turn swift-http-types values into an entry, with the <code>HTTPRequest</code> trait.</p>
+        <div class="code"><pre><code class="swift">import HARKit
+import HTTPTypes
+
+let httpRequest = HTTPRequest(method: .get, scheme: nil, authority: nil, path: "/pets?limit=10")
+let httpResponse = HTTPResponse(status: .ok, headerFields: [.contentType: "application/json"])
+let entry = HAR.Entry(
+    startedDateTime: requestStart,
+    request: try HAR.Request(httpRequest, baseURL: URL(string: "https://api.example.com/v1")!, httpVersion: "HTTP/1.1"),
+    response: HAR.Response(httpResponse, body: Data("[]".utf8), httpVersion: "HTTP/1.1"),
+    timings: try HAR.Timings(send: 1.2, wait: 85.4, receive: 3.1)
+)
+// entry.request.url == "https://api.example.com/v1/pets?limit=10"</code></pre></div>
       </div>
       <div class="panel" role="tabpanel" id="panel-missing" aria-labelledby="tab-missing" hidden>
         <p>When you do not know a value, the types make you say so rather than guess.</p>
@@ -411,7 +429,7 @@ let failed = HAR.Response(
       </div>
       <div class="case">
         <h3>Servers and command-line tools</h3>
-        <p>Log outgoing calls from a Vapor or Hummingbird service, or a script, on Linux. <code>HARKit</code> needs only FoundationEssentials there.</p>
+        <p>Log outgoing calls from a Vapor or Hummingbird service, or a script, on Linux. Without the <code>URLRequest</code> trait, <code>HARKit</code> needs only FoundationEssentials there.</p>
       </div>
     </div>
   </div>
@@ -423,8 +441,8 @@ let failed = HAR.Response(
     <h2>Checked against the specification. Measured on every change.</h2>
     <div class="stats">
       <div class="stat"><b>17</b><span>HAR 1.2 objects, each a <code>Codable</code>, <code>Hashable</code>, <code>Sendable</code> value type</span></div>
-      <div class="stat"><b>0</b><span>dependencies for <code>HARKit</code>; FoundationEssentials on Linux, no FoundationNetworking</span></div>
-      <div class="stat"><b>4</b><span>CI builds on every change: Linux on Swift 6.0, 6.1 and 6.2, and macOS, plus API-breakage, DocC and architecture checks</span></div>
+      <div class="stat"><b>0</b><span>dependencies for <code>HARKit</code> by default; FoundationEssentials on Linux, no FoundationNetworking</span></div>
+      <div class="stat"><b>4</b><span>CI builds on every change: Linux on Swift 6.2, 6.3 and 6.4, and macOS, plus API-breakage, DocC and architecture checks</span></div>
       <div class="stat"><b>1.35×</b><span>faster entry building in 0.1.1, with a fifth fewer allocations</span></div>
     </div>
     <div class="table-scroll">
@@ -451,21 +469,21 @@ let failed = HAR.Response(
       <div class="code">
         <div class="bar"><span>Package.swift</span><button class="copy" type="button" data-copy="install-snippet">Copy</button></div>
 <pre><code class="swift" id="install-snippet">dependencies: [
-    .package(url: "https://github.com/mackoj/swift-har.git", from: "0.1.1"),
+    // Name the adapters you want, or leave `traits` out for the core alone.
+    .package(url: "https://github.com/mackoj/swift-har.git", from: "0.2.0", traits: ["URLRequest"]),
 ],
 targets: [
     .target(name: "MyApp", dependencies: [
         .product(name: "HARKit", package: "swift-har"),
-        // or, to convert URLRequest, HTTPURLResponse and task metrics:
-        .product(name: "HARKitURLSession", package: "swift-har"),
     ]),
 ]</code></pre>
       </div>
       <div>
         <ul>
-          <li><strong>Swift 6.0+</strong> on Linux, macOS 13+, iOS 16+, tvOS 16+, watchOS 9+ and visionOS 1+.</li>
-          <li><strong><code>HARKit</code></strong>: models, builders from plain values, and JSON. No dependencies.</li>
-          <li><strong><code>HARKitURLSession</code></strong>: converters for <code>URLRequest</code>, <code>HTTPURLResponse</code> and <code>URLSessionTaskTransactionMetrics</code>. Re-exports <code>HARKit</code>.</li>
+          <li><strong>Swift 6.2+</strong> on Linux, macOS 13+, iOS 16+, tvOS 16+, watchOS 9+ and visionOS 1+.</li>
+          <li><strong><code>HARKit</code></strong>: models, builders from plain values, and JSON. No dependencies by default.</li>
+          <li><strong><code>URLRequest</code> trait</strong>: converters for <code>URLRequest</code>, <code>HTTPURLResponse</code> and <code>URLSessionTaskTransactionMetrics</code>.</li>
+          <li><strong><code>HTTPRequest</code> trait</strong>: converters for swift-http-types' <code>HTTPRequest</code> and <code>HTTPResponse</code>.</li>
           <li>API reference on the <a href="https://swiftpackageindex.com/mackoj/swift-har/documentation/harkit">Swift Package Index</a>; guide, missing-data advice and specification notes in the <a href="https://github.com/mackoj/swift-har#readme">README</a>.</li>
         </ul>
         <div class="cta">

@@ -1,4 +1,5 @@
-@_exported import HARKit
+// Compiled only with the `URLRequest` package trait (ADR 0005).
+#if HARKIT_URLREQUEST
 public import Foundation
 
 #if canImport(FoundationNetworking)
@@ -122,3 +123,4 @@ private func sortedHeaders(_ fields: [String: String]) -> [HAR.Header] {
     fields.map { HAR.Header(name: $0.key, value: $0.value) }
         .sorted { ($0.name.lowercased(), $0.name) < ($1.name.lowercased(), $1.name) }
 }
+#endif

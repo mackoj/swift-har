@@ -22,7 +22,7 @@ Read during review. Each rule is a judgement call; mechanical rules live in `CON
 - **Failures are typed values.** Initializers that validate `throw` a dedicated error type that says what failed (`TimingsError`). An optional return is for genuine absence, not to hide why something failed.
 - **Sendable value types.** Public models are `struct`/`enum`, `Sendable` and `Hashable`, so tests compare whole values.
 - **Pure library.** Callers pass data in; the library performs no I/O, reads no clock, generates no identifiers and touches no singletons.
-- **Foundation, sparingly.** `HARKit` uses FoundationEssentials (falling back to Foundation where it does not exist) and nothing from Foundation that FoundationEssentials lacks; anything needing `URLRequest`, `HTTPURLResponse` or `URLSession` lives in `HARKitURLSession`. Platform differences go behind `#if canImport(…)`.
+- **Foundation, sparingly.** `HARKit` uses FoundationEssentials (falling back to Foundation where it does not exist) and nothing from Foundation that FoundationEssentials lacks; anything needing `URLRequest`, `HTTPURLResponse` or `URLSession` lives in the `URLRequest` trait's adapter, and anything needing swift-http-types in the `HTTPRequest` trait's. Platform differences go behind `#if canImport(…)`.
 
 ## Docs
 

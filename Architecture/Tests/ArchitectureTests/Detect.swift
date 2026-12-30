@@ -32,32 +32,36 @@ enum Detect {
             + scope.forceUnwraps.map(\.erased)
     }
 
-    /// `import Foundation` anywhere but the `#else` of `#if canImport(FoundationEssentials)`.
+    /// `import Foundation` anywhere but the `#else` of `#if canImport(FoundationEssentials)`, or the
+    /// `URLRequest` adapter's `#if HARKIT_URLREQUEST`.
     static func unguardedFoundationImports(in scope: Scope) -> [Match<ImportDeclSyntax>] {
         scope.imports(of: "Foundation").filter { match in
             guard let clause = match.node.enclosingIfConfigClauses.first else { return true }
+            if !clause.isElse && clause.ifCondition == "HARKIT_URLREQUEST" { return false }
             return !(clause.isElse && clause.ifCondition == "canImport(FoundationEssentials)")
         }
     }
 
-    /// What `HARKit` may import: it has no package dependencies.
-    static let harKitModules: Set<String> = ["FoundationEssentials", "Foundation"]
-
-    /// What `HARKitURLSession` may import.
-    static let harKitURLSessionModules: Set<String> = ["HARKit", "Foundation", "FoundationNetworking"]
-
-    /// Imports in `HARKit` outside its budget, imports in `HARKitURLSession` outside its budget, and
-    /// `import FoundationNetworking` in `HARKitURLSession` outside `#if canImport(FoundationNetworking)`.
-    static func importsOverBudget(harKit: Scope, harKitURLSession: Scope) -> [Match<ImportDeclSyntax>] {
-        let kit = harKit.imports.filter { !harKitModules.contains($0.node.moduleName) }
-        let adapters = harKitURLSession.imports.filter { match in
-            guard harKitURLSessionModules.contains(match.node.moduleName) else { return true }
-            guard match.node.moduleName == "FoundationNetworking" else { return false }
-            return !match.node.enclosingIfConfigClauses.contains {
-                !$0.isElse && $0.condition?.trimmedDescription == "canImport(FoundationNetworking)"
+    /// Imports outside `HARKit`'s budget. Without a trait it may import only Foundation; `HTTPTypes` needs
+    /// `#if HARKIT_HTTPREQUEST`, and `FoundationNetworking` needs both `#if HARKIT_URLREQUEST` and
+    /// `#if canImport(FoundationNetworking)`.
+    static func importsOverBudget(in scope: Scope) -> [Match<ImportDeclSyntax>] {
+        scope.imports.filter { match in
+            let conditions = match.node.enclosingIfConfigClauses
+                .filter { !$0.isElse }
+                .compactMap { $0.condition?.trimmedDescription }
+            switch match.node.moduleName {
+            case "FoundationEssentials", "Foundation":
+                return false
+            case "HTTPTypes":
+                return !conditions.contains("HARKIT_HTTPREQUEST")
+            case "FoundationNetworking":
+                return !(conditions.contains("HARKIT_URLREQUEST")
+                    && conditions.contains("canImport(FoundationNetworking)"))
+            default:
+                return true
             }
         }
-        return kit + adapters
     }
 
     /// Public structs that are not declared `Codable`, `Hashable` and `Sendable`, and public enums with cases that

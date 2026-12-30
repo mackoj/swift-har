@@ -46,9 +46,9 @@ guard let url = request.url else { throw .missingURL }
 
 Imports and the dependency budget of each product. Read before you add an `import` to `Sources`.
 
-### In HARKit, `import Foundation` appears only as the `#else` of `#if canImport(FoundationEssentials)`.
+### Outside the `URLRequest` adapter, `import Foundation` appears only as the `#else` of `#if canImport(FoundationEssentials)`.
 
-`foundation-falls-back-from-essentials`: On Linux, FoundationEssentials is the small, Codable-only part of swift-foundation; full Foundation pulls in ICU and everything else. HARKit needs only the essentials, so it imports them where they exist and falls back to Foundation elsewhere (CONSTRAINTS.md, "HARKit dependency budget"; ADR 0003). This rule is the syntax-aware form of `scripts/check-foundation-imports.sh`.
+`foundation-falls-back-from-essentials`: On Linux, FoundationEssentials is the small, Codable-only part of swift-foundation; full Foundation pulls in ICU and everything else. HARKit needs only the essentials, so it imports them where they exist and falls back to Foundation elsewhere (CONSTRAINTS.md, "HARKit dependency budget"; ADR 0005). Only code under `#if HARKIT_URLREQUEST`, which the `URLRequest` trait turns on, imports Foundation directly. This rule is the syntax-aware form of `scripts/check-foundation-imports.sh`.
 
 **How to fix:** Wrap the import in the same guard as `Sources/HARKit/Archive.swift`.
 
@@ -68,11 +68,11 @@ import Foundation
 #endif
 ```
 
-### HARKit imports only FoundationEssentials or Foundation; HARKitURLSession imports FoundationNetworking only under `#if canImport(FoundationNetworking)`.
+### HARKit imports FoundationEssentials or Foundation; HTTPTypes and FoundationNetworking only under their trait's condition.
 
-`imports-stay-within-budget`: HARKit has no package dependencies and never links FoundationNetworking (CONSTRAINTS.md, "HARKit dependency budget"), so a client that only writes HAR files does not pay for URLSession. Everything that needs `URLRequest`, `HTTPURLResponse` or `URLSession` lives in HARKitURLSession (ADR 0003), where FoundationNetworking exists only on Linux.
+`imports-stay-within-budget`: Without a trait, HARKit links no package dependency and no FoundationNetworking (CONSTRAINTS.md, "HARKit dependency budget"), so a client that only writes HAR files does not pay for URLSession or swift-http-types. Each adapter is compiled behind the define its trait sets (ADR 0005). FoundationNetworking exists only on Linux, so it also needs `canImport`.
 
-**How to fix:** Implement the feature with the standard library or FoundationEssentials. Code that needs URLSession's types belongs in `Sources/HARKitURLSession`. A new dependency is a decision for the maintainer, recorded in `Package.swift` and CONSTRAINTS.md first.
+**How to fix:** Implement the feature with the standard library or FoundationEssentials. Code that needs URLSession's types belongs under `#if HARKIT_URLREQUEST`, code that needs HTTPTypes under `#if HARKIT_HTTPREQUEST`. A new dependency or trait is a decision for the maintainer, recorded in `Package.swift` and CONSTRAINTS.md first.
 
 Bad:
 
@@ -84,9 +84,11 @@ import FoundationNetworking
 Good:
 
 ```swift
-// Sources/HARKitURLSession/HARKitURLSession.swift
+// Sources/HARKit/URLRequest+HAR.swift
+#if HARKIT_URLREQUEST
 #if canImport(FoundationNetworking)
 import FoundationNetworking
+#endif
 #endif
 ```
 

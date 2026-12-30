@@ -22,9 +22,7 @@ struct ArchitectureRules {
     }
 
     @Test func importsStayWithinBudget() throws {
-        let sources = try Self.sources()
-        let found = Detect.importsOverBudget(
-            harKit: sources.in("Sources/HARKit"), harKitURLSession: sources.in("Sources/HARKitURLSession"))
+        let found = Detect.importsOverBudget(in: try Self.sources())
         expectNone(found, rule: .importsStayWithinBudget)
     }
 

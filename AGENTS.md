@@ -16,13 +16,13 @@ Read `CONSTRAINTS.md` before writing code. Do not weaken it to make a change pas
 - **Never invent data.** When a value is not known, use what the specification prescribes for "not available" (`-1` for sizes, an omitted optional field) or make the caller supply it. Do not read the clock, guess timings, or fabricate bodies.
 
 ## Docs travel with code
-`README.md` is the user documentation and DocC comments are the API reference (Swift Package Index builds docs for `HARKit` and `HARKitURLSession`, see `.spi.yml`). In the same change as any API or behaviour change:
+`README.md` is the user documentation and DocC comments are the API reference (Swift Package Index builds docs for `HARKit` with both traits, see `.spi.yml` and `defaultTraits` in `Package.swift`). In the same change as any API or behaviour change:
 - Update the doc comment on every public declaration you touch.
 - Update every README section, example and table the change affects (`grep -n "<Symbol>" README.md`), including _Specification notes_.
-- Keep README snippets compiling: `Tests/HARKitTests/ReadmeTests.swift` and `Tests/HARKitURLSessionTests/ReadmeTests.swift` mirror them, so a changed snippet changes its test.
+- Keep README snippets compiling: `Tests/HARKitTests/ReadmeTests.swift`, `URLSessionReadmeTests.swift` and `HTTPRequestTests.swift` mirror them, so a changed snippet changes its test.
 
 ## Build and test
-- `swift build` and `swift test`; one test with `swift test --filter <Suite>/<test>`.
+- `swift build` and `swift test`; the adapters need `--traits URLRequest,HTTPRequest`. One test with `swift test --filter <Suite>/<test>`.
 - `swift test --package-path Architecture` (macOS) checks the mechanical rules in `docs/architecture-rules.md` with [swift-llm-check](https://github.com/mackoj/swift-llm-check). A failure prints the rule, why it exists and how to fix it. After changing `Architecture/Tests/ArchitectureTests/Rules.swift`, regenerate the document with `LLM_CHECK_RECORD=1 swift test --package-path Architecture`.
 - Performance: `swift package --package-path Benchmarks benchmark` (separate package, see `docs/performance.md`). A change to a hot path (building entries, encoding, decoding) states its before → after p50 in the pull request.
 - CI (`.github/workflows/ci.yml`) runs macOS and Linux on Swift 6.2, 6.3 and 6.4: code must compile on 6.2 and with swift-corelibs-foundation on Linux. Every target builds with strict memory safety and warnings as errors (`strictSettings` in `Package.swift`): mark each unsafe operation `unsafe` and state its safety invariant next to it. Without a local Linux toolchain: `docker run --rm -v "$PWD":/src -w /src swift:6.2 swift test`.

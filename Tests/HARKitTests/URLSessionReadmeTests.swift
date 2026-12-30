@@ -1,5 +1,6 @@
+#if HARKIT_URLREQUEST
 import Foundation
-import HARKitURLSession
+import HARKit
 import Testing
 
 #if canImport(FoundationNetworking)
@@ -47,3 +48,4 @@ struct URLSessionReadmeTests {
         #expect(entry.response.content.size == 2)
     }
 }
+#endif

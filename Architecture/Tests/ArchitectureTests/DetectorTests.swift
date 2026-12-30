@@ -90,33 +90,41 @@ import Testing
 
     @Test func importsOverBudgetAreFound() {
         let found = Detect.importsOverBudget(
-            harKit: scope("import FoundationNetworking\nimport Collections"),
-            harKitURLSession: scope(
-                "import HARKit\nimport FoundationNetworking\nimport NIOHTTP1",
-                at: "Sources/HARKitURLSession/HARKitURLSession.swift"))
+            in: scope(
+                """
+                import HTTPTypes
+                import Collections
+                #if canImport(FoundationNetworking)
+                import FoundationNetworking
+                #endif
+                #if HARKIT_URLREQUEST
+                import FoundationNetworking
+                #endif
+                """))
         #expect(
-            found.map(\.node.moduleName) == ["FoundationNetworking", "Collections", "FoundationNetworking", "NIOHTTP1"])
+            found.map(\.node.moduleName)
+                == ["HTTPTypes", "Collections", "FoundationNetworking", "FoundationNetworking"])
     }
 
     @Test func importsWithinBudgetPass() {
         let found = Detect.importsOverBudget(
-            harKit: scope(
+            in: scope(
                 """
+                #if HARKIT_HTTPREQUEST
                 #if canImport(FoundationEssentials)
                 import FoundationEssentials
                 #else
                 import Foundation
                 #endif
-                """),
-            harKitURLSession: scope(
-                """
-                @_exported import HARKit
+                import HTTPTypes
+                #endif
+                #if HARKIT_URLREQUEST
                 import Foundation
-
                 #if canImport(FoundationNetworking)
                 import FoundationNetworking
                 #endif
-                """, at: "Sources/HARKitURLSession/HARKitURLSession.swift"))
+                #endif
+                """))
         #expect(found.isEmpty)
     }
 
