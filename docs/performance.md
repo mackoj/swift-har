@@ -26,16 +26,16 @@ SWIFT_SERIALIZATION=1 BENCHMARK_DISABLE_JEMALLOC=true swift package --package-pa
   --filter 'Serialization .* log, 1000 entries$' --no-progress --format markdown
 ```
 
-One run on an 18-core Apple silicon Mac, macOS 27.3, Swift 6.4, swift-serialization 0.1.0, 1000 entries:
+On an otherwise idle Apple M5 Pro (18 cores, 48 GB), macOS 27.3, Xcode Swift 6.4.4 and swift-serialization 0.1.2
+(2026-12-30), 1000 entries, not pretty-printed:
 
-| Operation | Foundation CPU p50 | Serialization bridge CPU p50 |
+| Operation | Foundation: wall p50 / mallocs | Serialization bridge: wall p50 / mallocs |
 |---|---:|---:|
-| Encode | 86.1 ms | 125.7 ms |
-| Decode | 86.8 ms | 142.1 ms |
+| Encode | 37 ms / 274k | 60 ms / 393k |
+| Decode | 42 ms / 175k | 66 ms / 306k |
 
-This was a busy shared machine; the run had 5–11 samples per case and wall-clock measurements varied widely.
-Treat these as illustrative, not a performance guarantee. Malloc counting was disabled, so zero reported mallocs
-are not measurements. Serialization output does not promise Foundation's sorted keys.
+Times are from two runs that agreed within 2%, measured without malloc or retain instrumentation; mallocs come from a
+separate pass. Serialization output does not promise Foundation's sorted keys.
 
 ## Measure a change
 
